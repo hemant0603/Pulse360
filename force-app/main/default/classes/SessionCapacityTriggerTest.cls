@@ -62,5 +62,28 @@ private class SessionCapacityTriggerTest {
  
         Assert.isFalse(result.isSuccess(), 'The transaction should have failed due to max capacity constraint.');
         Assert.areEqual('This session is fully booked.', result.getErrors()[0].getMessage(), 'The validation message did not match expectations.');
+
+
+    }
+     @IsTest
+    static void testBulkBookingOverCapacity() {
+        Member__c member = [SELECT Id FROM Member__c LIMIT 1];
+        Training_Session__c session = [SELECT Id FROM Training_Session__c LIMIT 1];
+
+        List<Session_Booking__c> bookings = new List<Session_Booking__c>();
+        for (Integer i = 0; i < 3; i++) {   
+            bookings.add(new Session_Booking__c(
+                Member__c = member.Id,
+                Training_Session__c = session.Id
+            ));
+        }
+
+        Test.startTest();
+        List<Database.SaveResult> results = Database.insert(bookings, false);
+        Test.stopTest();
+
+        Assert.isTrue(results[0].isSuccess(), 'First should succeed');
+        Assert.isTrue(results[1].isSuccess(), 'Second should succeed');
+        Assert.isFalse(results[2].isSuccess(), 'Third should fail');
     }
 }
