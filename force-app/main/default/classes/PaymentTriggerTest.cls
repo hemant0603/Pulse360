@@ -1,7 +1,9 @@
 @IsTest
 private class PaymentTriggerTest {
+
     @TestSetup
     static void setupData() {
+
         Gym__c gym = new Gym__c(Name = 'Test Gym');
         insert gym;
 
@@ -33,6 +35,7 @@ private class PaymentTriggerTest {
 
     @IsTest
     static void testPaidPaymentOnInsert() {
+
         Member__c member = [SELECT Id FROM Member__c LIMIT 1];
         Enrollment__c enrollment = [SELECT Id FROM Enrollment__c LIMIT 1];
 
@@ -44,16 +47,24 @@ private class PaymentTriggerTest {
             Payment_Status__c = 'Paid'
         );
 
+        Test.setMock(HttpCalloutMock.class, new PaymentCalloutMock(200));
+
         Test.startTest();
         insert payment;
         Test.stopTest();
 
-        Enrollment__c updatedEnrollment = [SELECT Status__c FROM Enrollment__c WHERE Id = :enrollment.Id];
-        Assert.areEqual('Active', updatedEnrollment.Status__c, 'Enrollment status did not transition to Active on insert.');
+        Enrollment__c updatedEnrollment = [
+            SELECT Status__c
+            FROM Enrollment__c
+            WHERE Id = :enrollment.Id
+        ];
+
+        Assert.areEqual('Active', updatedEnrollment.Status__c);
     }
 
     @IsTest
     static void testPaymentStatusChangedToPaid() {
+
         Member__c member = [SELECT Id FROM Member__c LIMIT 1];
         Enrollment__c enrollment = [SELECT Id FROM Enrollment__c LIMIT 1];
 
@@ -64,19 +75,37 @@ private class PaymentTriggerTest {
             Amount__c = 1000,
             Payment_Status__c = 'Pending'
         );
+
         insert payment;
 
-        Enrollment__c enrollmentBeforeUpdate = [SELECT Status__c FROM Enrollment__c WHERE Id = :enrollment.Id];
-        Assert.areEqual('Cancelled', enrollmentBeforeUpdate.Status__c, 'Enrollment should remain Cancelled for a Pending payment.');
- 
-        Payment__c paymentToUpdate = [SELECT Id, Payment_Status__c, Enrollment__c FROM Payment__c WHERE Id = :payment.Id];
+        Enrollment__c enrollmentBeforeUpdate = [
+            SELECT Status__c
+            FROM Enrollment__c
+            WHERE Id = :enrollment.Id
+        ];
+
+        Assert.areEqual('Cancelled', enrollmentBeforeUpdate.Status__c);
+
+        Payment__c paymentToUpdate = [
+            SELECT Id, Payment_Status__c, Enrollment__c
+            FROM Payment__c
+            WHERE Id = :payment.Id
+        ];
+
         paymentToUpdate.Payment_Status__c = 'Paid';
+
+        Test.setMock(HttpCalloutMock.class, new PaymentCalloutMock(200));
 
         Test.startTest();
         update paymentToUpdate;
         Test.stopTest();
 
-        Enrollment__c updatedEnrollment = [SELECT Status__c FROM Enrollment__c WHERE Id = :enrollment.Id];
-        Assert.areEqual('Active', updatedEnrollment.Status__c, 'Enrollment status did not transition to Active on update.');
+        Enrollment__c updatedEnrollment = [
+            SELECT Status__c
+            FROM Enrollment__c
+            WHERE Id = :enrollment.Id
+        ];
+
+        Assert.areEqual('Active', updatedEnrollment.Status__c);
     }
 }
